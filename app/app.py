@@ -36,6 +36,13 @@ if not os.getenv("ANTHROPIC_API_KEY"):
 DB_PATH = os.path.join(os.path.dirname(__file__), "../database/pricing_analytics.db")
 QUERY_DIR = os.path.join(os.path.dirname(__file__), "../queries")
 
+st.set_page_config(
+    page_title="Automotive Pricing Analytics",
+    page_icon="🔧",
+    layout="wide",
+    initial_sidebar_state="auto",
+)
+
 # Auto-generate database if it doesn't exist (e.g. on Streamlit Cloud)
 if not os.path.exists(DB_PATH):
     import sys
@@ -43,13 +50,7 @@ if not os.path.exists(DB_PATH):
     with st.spinner("Setting up database for first run — this takes about 10 seconds..."):
         from generate_data import build_database
         build_database()
-
-st.set_page_config(
-    page_title="Automotive Pricing Analytics",
-    page_icon="🔧",
-    layout="wide",
-    initial_sidebar_state="auto",
-)
+    st.rerun()
 
 # ── Styles ────────────────────────────────────────────────────────────────────
 
