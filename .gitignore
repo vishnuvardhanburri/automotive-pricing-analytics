@@ -1,0 +1,9 @@
+.env
+.DS_Store
+gitignore
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+database/pricing_analytics.db
+.streamlit/secrets.toml
