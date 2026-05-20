@@ -36,7 +36,7 @@ CATEGORIES = {
 }
 
 VENDORS = [
-    "TrakSource Global", "AutoParts Intl", "DriveTech Manufacturing",
+    "Xavira Source Global", "AutoParts Intl", "DriveTech Manufacturing",
     "PrecisionAuto Co", "MotoSupply Ltd", "AlphaAxle Works",
     "StellarDrive Corp", "PrimeParts LLC"
 ]
@@ -273,11 +273,11 @@ def generate_dim_sku(n=300):
         cost = round2(random.uniform(18, 220))
         margin = random.uniform(*CATEGORIES[cat]["margin_band"])
         list_price = round2(cost / (1 - margin))
-        pn = f"TM-{cat[:2].upper()}-{random.randint(10000,99999)}"
+        pn = f"XV-{cat[:2].upper()}-{random.randint(10000,99999)}"
         while pn in part_nums:
-            pn = f"TM-{cat[:2].upper()}-{random.randint(10000,99999)}"
+            pn = f"XV-{cat[:2].upper()}-{random.randint(10000,99999)}"
         part_nums.add(pn)
-        superseded = f"TM-{cat[:2].upper()}-{random.randint(10000,99999)}" if random.random() < 0.08 else None
+        superseded = f"XV-{cat[:2].upper()}-{random.randint(10000,99999)}" if random.random() < 0.08 else None
         rows.append((
             i, pn,
             f"{cat} Assembly - {fake.word().title()} Series",
