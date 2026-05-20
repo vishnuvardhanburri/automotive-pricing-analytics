@@ -1,6 +1,6 @@
 import unittest
 
-from sql_safety import ensure_limit, extract_sql, is_safe_sql
+from app.sql_safety import ensure_limit, extract_sql, is_safe_sql
 
 
 class SqlSafetyTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class SqlSafetyTests(unittest.TestCase):
     def test_is_safe_denies_drop(self):
         ok, msg = is_safe_sql("DROP TABLE foo;")
         self.assertFalse(ok)
-        self.assertIn("SELECT/WITH", msg) or self.assertIn("Unsafe", msg)
+        self.assertTrue(("SELECT/WITH" in msg) or ("Unsafe" in msg))
 
     def test_is_safe_denies_update(self):
         ok, _ = is_safe_sql("UPDATE fact_orders SET quantity=0;")
@@ -39,4 +39,3 @@ class SqlSafetyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
