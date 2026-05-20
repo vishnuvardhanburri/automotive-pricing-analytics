@@ -1,21 +1,20 @@
 # 🔧 Automotive Pricing Analytics Suite
 
-A full-stack pricing intelligence platform simulating the day-in-the-life of a **Pricing Analytics Lead** at an automotive aftermarket parts company. Built to demonstrate production-grade analytics engineering skills across SQL, BI, data modeling, and AI-assisted analysis.
+A full-stack pricing intelligence demo simulating the day-in-the-life of a **Pricing Analytics Lead** at an automotive aftermarket parts company. Built to demonstrate production-grade analytics engineering across SQL, BI, data modeling, and optional AI-assisted analysis.
 
-> **Portfolio project by [Steve Lopez](https://linkedin.com/in/stevelopezenterprise)** | [GitHub: BigZeeke](https://github.com/BigZeeke)
+> **Built by Vishnu Vardhan Burri (Xavira Tech Labs)**  
+> Website: https://www.vishnuvardhanburri.in • LinkedIn: https://www.linkedin.com/in/vishnuvardhanburri/
 
 ---
 
 ## 📸 Overview
 
-![Dashboard Screenshot](assets/dashboard_preview.png)
-
-This project replicates the analytical environment described in senior pricing analyst job descriptions — including data from **ERP, WMS, quoting systems, contract management, and e-commerce** — and delivers a two-tab Streamlit application:
+This project replicates the analytical environment described in senior pricing analyst job descriptions — including data from **ERP, WMS, quoting systems, contract management, and e-commerce** — and delivers a two-tab Streamlit application.
 
 | Tab | Description |
 |-----|-------------|
 | 📊 **Pricing Dashboard** | 7 live analytical views powered by the SQL query library |
-| 🤖 **AI Pricing Assistant** | Natural language → SQL → results, powered by Claude API |
+| 🤖 **Pricing Assistant** | Guided question library, with optional OpenRouter NL → SQL → results |
 
 ---
 
@@ -121,15 +120,12 @@ Side-by-side: QoQ cost vs. price change (inflation passthrough), and margin brid
 
 ---
 
-## 🤖 AI Pricing Assistant
+## 🤖 Pricing Assistant (Hybrid)
 
-The assistant tab uses the **Claude API** with a domain-aware system prompt containing the full schema, metric definitions, and SQLite syntax rules.
+The assistant supports two modes:
 
-**Capabilities:**
-- Translates natural language pricing questions into executable SQL
-- Runs the query against the live database and renders results inline
-- Maintains multi-turn conversation context
-- Pre-loaded with 5 suggested questions to demonstrate range
+- **Guided mode (default):** curated question library → SQL → results (no API key required)
+- **AI mode (optional):** natural language → SQL → results via OpenRouter (requires `OPENROUTER_API_KEY`)
 
 **Example questions:**
 ```
@@ -179,7 +175,7 @@ automotive-pricing-analytics/
 
 ### 1. Clone the repo
 ```bash
-git clone https://github.com/BigZeeke/automotive-pricing-analytics.git
+git clone https://github.com/<YOUR_GITHUB>/automotive-pricing-analytics.git
 cd automotive-pricing-analytics
 ```
 
@@ -194,9 +190,9 @@ python data/generate_data.py
 ```
 Output: `database/pricing_analytics.db` with ~14,500 rows across 12 tables.
 
-### 4. Set your API key
+### 4. Optional: Enable AI mode (OpenRouter free routing)
 ```bash
-export ANTHROPIC_API_KEY="your-key-here"
+export OPENROUTER_API_KEY="your-key-here"
 ```
 
 ### 5. Launch the app
@@ -217,7 +213,7 @@ Navigate to `http://localhost:8501`
 | Analytics | Advanced SQL — CTEs, window functions, complex joins |
 | Visualization | Plotly (waterfall, heatmap, scatter, bar) |
 | Application | Streamlit |
-| AI Layer | Anthropic Claude API (claude-sonnet) |
+| AI Layer (Optional) | OpenRouter (OpenAI-compatible) |
 
 ---
 
@@ -237,7 +233,7 @@ This project was designed to mirror the technical requirements of senior pricing
 
 ## 📬 Contact
 
-**Steve Lopez**
-- LinkedIn: [linkedin.com/in/stevelopezenterprise](https://linkedin.com/in/stevelopezenterprise)
-- GitHub: [github.com/BigZeeke](https://github.com/BigZeeke)
-- Role: Director, Client Communications & Analytics → Analytics Engineering
+**Vishnu Vardhan Burri (Xavira Tech Labs)**
+- Website: https://www.vishnuvardhanburri.in
+- LinkedIn: https://www.linkedin.com/in/vishnuvardhanburri/
+- GitHub: https://github.com/vishnuvardhanburri

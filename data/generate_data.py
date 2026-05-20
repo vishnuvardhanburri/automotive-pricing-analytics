@@ -7,7 +7,7 @@ Generates a realistic SQLite database simulating:
   - Contract management
   - e-Commerce channel
   - Pricing governance / matrix
-Author: Steve Lopez | github.com/BigZeeke
+Author: Vishnu Vardhan Burri (Xavira Tech Labs)
 """
 
 import sqlite3

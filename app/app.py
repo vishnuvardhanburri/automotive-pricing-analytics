@@ -2,19 +2,22 @@
 Automotive Pricing Analytics Suite
 ────────────────────────────────────────────────────────────────────────────
 Tab 1: Pricing Dashboard  — live charts from the SQL query library
-Tab 2: AI Pricing Assistant — NL-to-SQL powered by Claude API
+Tab 2: Pricing Assistant — Guided mode + optional OpenRouter NL-to-SQL
 
-Author: Steve Lopez | github.com/BigZeeke
+Author: Vishnu Vardhan Burri (Xavira Tech Labs)
 """
 
 import os
 import re
 import sqlite3
-import anthropic
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
 import streamlit as st
+
+from app.guided_assistant import best_match, build_question_to_sql_loader
+from app.openrouter_client import chat_completion
+from app.sql_safety import ensure_limit, extract_sql, is_safe_sql
 
 # ── Environment ───────────────────────────────────────────────────────────────
 # Local dev: load from .env file if present
@@ -25,11 +28,11 @@ except ImportError:
     pass  # dotenv not required — falls back to env vars or Streamlit secrets
 
 # Streamlit Cloud: pull from st.secrets if env var not already set
-if not os.getenv("ANTHROPIC_API_KEY"):
+if not os.getenv("OPENROUTER_API_KEY"):
     try:
-        os.environ["ANTHROPIC_API_KEY"] = st.secrets["ANTHROPIC_API_KEY"]
+        os.environ["OPENROUTER_API_KEY"] = st.secrets["OPENROUTER_API_KEY"]
     except (KeyError, FileNotFoundError):
-        pass  # will surface a clear error in the AI tab if key is missing
+        pass  # guided mode still works without any keys
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
@@ -132,9 +135,12 @@ def split_queries(sql: str) -> list[str]:
 # ── Header ────────────────────────────────────────────────────────────────────
 
 st.markdown('<div class="main-header">🔧 Automotive Pricing Analytics Suite</div>', unsafe_allow_html=True)
-st.markdown('<div class="sub-header">TrakMotive | Parts Pricing Intelligence · ERP · WMS · Quoting · e-Commerce</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="sub-header">Xavira Tech Labs (Demo) · Pricing Intelligence · ERP · WMS · Quoting · e-Commerce</div>',
+    unsafe_allow_html=True,
+)
 
-tab1, tab2 = st.tabs(["📊 Pricing Dashboard", "🤖 AI Pricing Assistant"])
+tab1, tab2 = st.tabs(["📊 Pricing Dashboard", "🤖 Pricing Assistant"])
 
 # ══════════════════════════════════════════════════════════════════════════════
 # TAB 1: PRICING DASHBOARD
@@ -544,7 +550,7 @@ if "pending_input" not in st.session_state:
     st.session_state.pending_input = None
 
 # ══════════════════════════════════════════════════════════════════════════════
-# TAB 2: AI PRICING ASSISTANT
+# TAB 2: PRICING ASSISTANT (Hybrid)
 # ══════════════════════════════════════════════════════════════════════════════
 
 with tab2:
@@ -586,15 +592,16 @@ with tab2:
 
     # ── Right column: Chat Interface ──────────────────────────────────────────
     with right_col:
-        st.markdown("### 🤖 AI Pricing Assistant")
+        st.markdown("### 🤖 Pricing Assistant")
         st.markdown(
             "Ask any pricing question in plain English. "
-            "The assistant will write the SQL, run it, and explain the results."
+            "The assistant will write the SQL, run it, and explain the results. "
+            "If no AI key is configured, guided mode runs curated questions."
         )
 
-        # Schema context for the AI
+        # Schema context for optional AI mode
         SCHEMA_CONTEXT = """
-You are an expert automotive pricing analyst assistant for TrakMotive, an automotive aftermarket parts company.
+You are an expert automotive pricing analyst assistant for Xavira Tech Labs (demo), an automotive aftermarket parts company.
 You have access to a SQLite pricing analytics database with the following tables:
 
 DIMENSION TABLES:
@@ -641,6 +648,14 @@ RULES:
 9. Column names in fact_orders: order_id, order_line_id, order_date, sku_id, customer_id, region_id, quantity, unit_cost, list_price, invoice_price, discount_pct, promo_discount, rebate_amount, freight_cost, payment_term_discount, channel
 """
 
+        openrouter_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+        openrouter_model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
+        llm_enabled = bool(openrouter_key)
+
+        # Guided question->SQL mapping (works even without AI).
+        question_to_sql = build_question_to_sql_loader(load_sql)
+        all_questions = [q for qs in QUESTION_CATEGORIES.values() for q in qs]
+
         # Chat history display
         for msg in st.session_state.messages:
             with st.chat_message(msg["role"]):
@@ -672,33 +687,65 @@ RULES:
             with st.chat_message("assistant"):
                 with st.spinner("Analyzing..."):
                     try:
-                        client = anthropic.Anthropic()
-
-                        api_messages = [
-                            {"role": m["role"], "content": m["content"]}
-                            for m in st.session_state.messages
-                        ]
-
-                        response = client.messages.create(
-                            model="claude-sonnet-4-20250514",
-                            max_tokens=2000,
-                            system=SCHEMA_CONTEXT,
-                            messages=api_messages,
-                        )
-
-                        assistant_text = response.content[0].text
-
-                        # Extract and run SQL
-                        sql_match = re.search(r'```sql([\s\S]*?)```', assistant_text)
+                        assistant_text = ""
                         result_df = None
 
-                        if sql_match:
-                            generated_sql = sql_match.group(1).strip()
-                            try:
-                                result_df = q(generated_sql)
-                            except Exception as sql_err:
-                                result_df = None
-                                assistant_text += f"\n\n⚠️ *SQL execution error: {sql_err}*"
+                        if llm_enabled:
+                            api_messages = [
+                                {"role": m["role"], "content": m["content"]}
+                                for m in st.session_state.messages
+                            ]
+
+                            assistant_text = chat_completion(
+                                system=SCHEMA_CONTEXT,
+                                messages=api_messages,
+                                api_key=openrouter_key,
+                                model=openrouter_model,
+                            )
+
+                            sql = extract_sql(assistant_text) or ""
+                            ok, _reason = is_safe_sql(sql)
+                            if not ok:
+                                assistant_text += (
+                                    "\n\n⚠️ I can only run safe, read-only SQL (SELECT/WITH). "
+                                    "Please rephrase your question with the exact metric/time window you want."
+                                )
+                                sql = ""
+
+                            if sql:
+                                sql = ensure_limit(sql, default_limit=50)
+                                try:
+                                    result_df = q(sql)
+                                except Exception as sql_err:
+                                    result_df = None
+                                    assistant_text += f"\n\n⚠️ *SQL execution error: {sql_err}*"
+                        else:
+                            # Guided mode: run from library or fuzzy match the closest one.
+                            match = best_match(user_input, all_questions)
+                            if match.question and match.score >= 0.62:
+                                sql = question_to_sql.get(match.question)
+                                if sql:
+                                    try:
+                                        result_df = q(sql)
+                                        assistant_text = (
+                                            f"Guided mode matched your question to:\n\n**{match.question}**\n\n"
+                                            "```sql\n" + sql.strip() + "\n```"
+                                        )
+                                    except Exception as sql_err:
+                                        assistant_text = (
+                                            f"⚠️ Guided SQL failed to run.\n\n```sql\n{sql.strip()}\n```\n\n"
+                                            f"Error: `{sql_err}`"
+                                        )
+                                else:
+                                    assistant_text = (
+                                        "Guided mode supports the question library, but this question isn't mapped yet.\n\n"
+                                        "To enable full natural-language → SQL, set `OPENROUTER_API_KEY`."
+                                    )
+                            else:
+                                assistant_text = (
+                                    "Guided mode supports the question library on the left.\n\n"
+                                    "To enable full natural-language → SQL, set `OPENROUTER_API_KEY` (OpenRouter free routing)."
+                                )
 
                         # Render response
                         parts = re.split(r'(```sql[\s\S]*?```)', assistant_text)
@@ -718,7 +765,10 @@ RULES:
                         st.session_state.messages.append(msg_record)
 
                     except Exception as e:
-                        err_msg = f"⚠️ Error connecting to Claude API: {e}\n\nMake sure `ANTHROPIC_API_KEY` is set."
+                        err_msg = (
+                            f"⚠️ Error generating an answer: {e}\n\n"
+                            "If you want natural-language mode, set `OPENROUTER_API_KEY`.\n"
+                            "Guided mode should work without any keys."
+                        )
                         st.error(err_msg)
                         st.session_state.messages.append({"role": "assistant", "content": err_msg})
-

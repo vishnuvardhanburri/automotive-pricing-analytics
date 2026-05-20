@@ -1,6 +1,6 @@
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Automotive Pricing Analytics — Schema DDL
--- TrakMotive Pricing Intelligence Platform
+-- Xavira Tech Labs Pricing Intelligence Platform (Demo Schema)
 --
 -- Sources modeled:
 --   ERP        → dim_sku, dim_customer, dim_region, fact_orders
